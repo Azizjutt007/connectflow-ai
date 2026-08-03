@@ -1,0 +1,17 @@
+export const SOCKET_EVENTS = {
+  MESSAGE_SEND: 'message:send',
+  MESSAGE_NEW: 'message:new',
+  MESSAGE_SENT_ACK: 'message:sent_ack',
+  MESSAGE_DELIVERED: 'message:delivered',
+  MESSAGE_SEEN: 'message:seen',
+  MESSAGE_EDIT: 'message:edit',
+  MESSAGE_EDITED: 'message:edited',
+  MESSAGE_DELETE: 'message:delete',
+  MESSAGE_DELETED: 'message:deleted',
+  TYPING_START: 'typing:start',
+  TYPING_STOP: 'typing:stop',
+  PRESENCE_ONLINE: 'presence:online',
+  PRESENCE_OFFLINE: 'presence:offline',
+  PRESENCE_LIST: 'presence:list',
+  ERROR: 'socket:error',
+} as const;

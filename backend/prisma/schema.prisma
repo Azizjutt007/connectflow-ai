@@ -1,0 +1,77 @@
+// ConnectFlow AI — Slice 1 schema
+// Scope: authentication + 1-to-1 real-time chat.
+// Deliberately normalized so future slices (workspaces, channels, roles,
+// billing) can be added as new models/foreign keys without reshaping this core.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  SEEN
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  username      String   @unique
+  passwordHash  String
+  displayName   String
+  avatarUrl     String?
+  isOnline      Boolean  @default(false)
+  lastSeenAt    DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+
+  @@index([email])
+  @@index([username])
+}
+
+// One row per issued refresh token so any single session/device can be
+// revoked (logout, "sign out of this device", password reset) without
+// invalidating every other session.
+model RefreshToken {
+  id          String   @id @default(uuid())
+  tokenHash   String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent   String?
+  ipAddress   String?
+  revokedAt   DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Message {
+  id          String        @id @default(uuid())
+  content     String
+  senderId    String
+  sender      User          @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId  String
+  receiver    User          @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  status      MessageStatus @default(SENT)
+  editedAt    DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+
+  // Conversation key lets us fetch a thread with one indexed query
+  // regardless of who is sender/receiver.
+  conversationKey String
+
+  @@index([conversationKey, createdAt])
+  @@index([senderId])
+  @@index([receiverId])
+}
